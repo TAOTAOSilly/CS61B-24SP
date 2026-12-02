@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BSTMap 验收报告 · 2025-08-04 12:21</title>
+<style>
+  :root{
+    --ink:#1f2328; --muted:#6b7280; --line:#e6e6e9; --accent:#b03a2e;
+    --soft:#f7f7f8; --ok:#1a7f37; --bad:#b42318;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--soft);color:var(--ink);
+       font:16px/1.8 system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:56px 40px 72px;background:#fff;
+        box-shadow:0 0 0 1px var(--line)}
+  header{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:34px}
+  h1{font-size:27px;line-height:1.35;margin:0 0 10px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:14px}
+  .sub b{color:var(--accent);font-weight:600}
+  h2{font-size:18px;margin:44px 0 14px;padding-left:12px;border-left:4px solid var(--accent)}
+  p{margin:12px 0}
+  .quote{margin:22px 0;padding:18px 22px;background:#fbf7f6;border-left:3px solid var(--accent);
+         font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:14px;line-height:1.7;color:#3a2f2c}
+  .quote .meta{display:block;margin-top:10px;color:var(--muted);font-family:inherit;font-size:13px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 6px}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .card .k{font-size:12px;color:var(--muted);letter-spacing:.04em}
+  .card .v{font-size:20px;font-weight:700;margin-top:4px;line-height:1.3}
+  .card .n{font-size:12px;color:var(--muted);margin-top:4px}
+  .bad{color:var(--bad)} .ok{color:var(--ok)}
+  pre{background:#1f2328;color:#e6e6e6;padding:20px 22px;border-radius:8px;overflow-x:auto;
+      font:13px/1.7 ui-monospace,"Cascadia Code",Consolas,monospace}
+  pre .c{color:#7c8b99}
+  pre .evil{background:rgba(220,60,40,.28);display:inline-block;width:100%;border-radius:3px}
+  pre .good{background:rgba(40,160,90,.25);display:inline-block;width:100%;border-radius:3px}
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{background:var(--soft);font-weight:600;font-size:13px;color:#444}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.me td{background:#fdf6f5;font-weight:600}
+  .note{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.7}
+  .verdict{margin:26px 0 0;padding:22px 24px;border:1px solid var(--line);border-radius:8px;background:#fcfcfd}
+  .verdict li{margin:9px 0}
+  ul{padding-left:22px}
+  .tl{display:flex;gap:0;margin:20px 0 8px;font-size:13px;flex-wrap:wrap}
+  .tl div{flex:1;min-width:120px;border-top:2px solid var(--accent);padding-top:8px;margin-right:10px;color:var(--muted)}
+  .tl div b{display:block;color:var(--ink);font-size:14px}
+  footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);
+         font-size:12px;color:var(--muted);line-height:1.9}
+  @media (max-width:640px){.cards{grid-template-columns:1fr}.wrap{padding:32px 20px}}
+  @media print{body{background:#fff}.wrap{box-shadow:none;max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>BSTMap 验收报告</h1>
+  <div class="sub">对象：<b>lab06/src/BSTMap.java</b>　·　提交 <b>c746ac0</b>　·　2025-08-04 12:21:03　·　验收于 2026-12-02</div>
+</header>
+
+<h2>一、那句话</h2>
+<div class="quote">
+finished BSTMap, more efficient than the built-in treeMap and HashMap.
+<span class="meta">—— 提交信息，2025-08-04 12:21</span>
+</div>
+
+<div class="tl">
+  <div><b>10:20</b>编译测试套件</div>
+  <div><b>10:25</b>编译 InsertRandomSpeedTest</div>
+  <div><b>11:38</b>重编译 BSTMap</div>
+  <div><b>12:21</b>写下 commit</div>
+</div>
+<p class="note">编译产物的时间戳还原了当天的顺序：先跑测速，再修代码，最后提交。中间隔了一顿饭。</p>
+
+<h2>二、代码里有个 bug</h2>
+<p><code>putHelper</code> 把 <code>node.value = value</code> 写在了 <code>if / else</code> <strong>外面</strong>，导致递归回溯时，路径上每一个祖先节点的值都被覆盖一遍。</p>
+
+<pre><span class="c">private</span> BSTNode putHelper(BSTNode node, K key, V value){
+    <span class="c">if</span> (node == <span class="c">null</span>) {
+        size ++;
+        node = <span class="c">new</span> BSTNode(key, value);
+    } <span class="c">else</span> {
+        <span class="c">int</span> cmp = key.compareTo(node.key);
+        <span class="c">if</span> (cmp &lt; 0) {
+            node.left = putHelper(node.left, key, value);
+        } <span class="c">else if</span> (cmp &gt; 0) {
+            node.right = putHelper(node.right, key, value);
+        }
+        <span class="evil">        node.value = value;      <span class="c">// ← 无条件执行</span></span>
+    }
+    <span class="c">return</span> root;
+}</pre>
+
+<p>后果：<code>put("d","parmesan")</code> 之后再 <code>put("a","mozzarella")</code>，<code>get("d")</code> 会返回 <code>"mozzarella"</code>。修正只需把它挪进 <code>cmp == 0</code> 的分支：</p>
+
+<pre>        <span class="c">if</span> (cmp &lt; 0)      node.left  = putHelper(node.left,  key, value);
+        <span class="c">else if</span> (cmp &gt; 0) node.right = putHelper(node.right, key, value);
+        <span class="good">        <span class="c">else</span>              node.value = value;   <span class="c">// 只有键相等才覆盖</span></span></pre>
+
+<h2>三、正确性：原版没过，修正版全过</h2>
+<table>
+  <tr><th>检查项</th><th>原版 BSTMap</th><th>修正版 BSTMapFixed</th></tr>
+  <tr><td>CS61B <code>treeTest</code> 场景（5 个键配不同值）</td><td class="bad">FAIL：d、a、c 三个键的值都被覆盖</td><td class="ok">PASS</td></tr>
+  <tr><td>2 万次随机 put/get 与 HashMap 对拍</td><td class="bad">FAIL：3922 处不一致</td><td class="ok">PASS</td></tr>
+  <tr><td>重复键覆盖、size 计数</td><td class="ok">PASS</td><td class="ok">PASS</td></tr>
+</table>
+<p class="note">当年没发现，是因为 CS61B 的 <code>sanityClearTest</code> 每插一个就只检查刚插的那个键，<code>sanitySizeTest</code> 的 value 全填 1——唯一能抓住它的 <code>treeTest</code> 恰好没跑。而 <code>InsertRandomSpeedTest</code> 只测时间，不校验返回值。</p>
+
+<h2>四、速度：20 万随机键</h2>
+<table>
+  <tr><th>实现</th><th>put</th><th>get</th></tr>
+  <tr class="me"><td>原版 BSTMap</td><td class="num">157 ms</td><td class="num">123 ms</td></tr>
+  <tr class="me"><td>修正版 BSTMapFixed</td><td class="num">140 ms</td><td class="num">122 ms</td></tr>
+  <tr><td>Java TreeMap（红黑树）</td><td class="num">124 ms</td><td class="num">100 ms</td></tr>
+  <tr><td>Java HashMap</td><td class="num">25 ms</td><td class="num">3 ms</td></tr>
+</table>
+<p class="note">3 个独立 JVM 进程，各取 7 轮中位数，再取中位数。10 字符随机小写串，JDK 17.0.11。</p>
+
+<div class="cards">
+  <div class="card"><div class="k">对比 ULLMap（链表）</div><div class="v ok">50× 更快</div><div class="n">5000 键：50 ms → 1 ms</div></div>
+  <div class="card"><div class="k">对比 TreeMap</div><div class="v bad">慢 13% / 22%</div><div class="n">put 140 vs 124，get 122 vs 100</div></div>
+  <div class="card"><div class="k">对比 HashMap</div><div class="v bad">慢 5.6× / 40×</div><div class="n">put 140 vs 25，get 122 vs 3</div></div>
+</div>
+
+<h2>五、有序插入：树会退化，然后栈溢出</h2>
+<table>
+  <tr><th>递增键数量</th><th>原版 put / get</th><th>修正版 put / get</th><th>TreeMap</th></tr>
+  <tr><td>5,000</td><td class="num">152 / 108 ms</td><td class="num">143 / 111 ms</td><td class="num">4 / 2 ms</td></tr>
+  <tr><td>10,000</td><td class="num">807 / 556 ms</td><td class="num">715 / 582 ms</td><td class="num">5 / 2 ms</td></tr>
+  <tr><td>20,000</td><td class="bad">StackOverflowError</td><td class="bad">StackOverflowError</td><td class="num">25 / 14 ms</td></tr>
+</table>
+<p class="note">无平衡的 BST 遇到顺序键会退化成链表，递归深度等于节点数。修正版修好了正确性，但没修平衡——CS61B 的 lab07 红黑树才是那一课。</p>
+
+<h2>六、结论</h2>
+<div class="verdict">
+  <ul>
+    <li><strong>这句话对了一半。</strong>相对 <code>ULLMap</code> 那个链表，确实快了 50 倍——从 O(n) 到 O(log n)，这是实打实的胜利。</li>
+    <li><strong>对 TreeMap 和 HashMap 并不成立。</strong>TreeMap 在 put 和 get 上都比它快 10%~25%，HashMap 快一个数量级。</li>
+    <li><strong>当年为什么会觉得更快。</strong>原版测试用 <code>%.2f</code> 只打印到百分之一秒，N 小的时候四个实现都是 <code>0.00 sec</code>，谁前谁后全看计时精度；而且它把链表排在最前面，反差感全被那 0.13 秒放大。</li>
+    <li><strong>还有个方法论彩蛋。</strong>把四个实现放在同一个 JVM 里连续测，JIT 会把调用点变成多态，结论会翻转——我第一次这样跑时，BSTMap 看起来比 TreeMap 还快。分开进程之后才是真相。</li>
+  </ul>
+</div>
+
+<footer>
+  原始文件未作任何修改。<br>
+  复现环境：JDK 17.0.11 · Windows · 20 万随机键与递增键两组负载 · 工作区 <code>cs61b-bench/</code> 内含 Bench、Bench3、Verify、BSTMapFixed 源码。<br>
+  报告生成于 2026-12-02。
+</footer>
+
+</div>
+</body>
+</html>
